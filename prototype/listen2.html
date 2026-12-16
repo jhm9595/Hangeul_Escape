@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ㅗ 고르기</title>
+<style>
+  body { margin: 0 auto; max-width: 640px; padding: 24px 16px; background: #0b0f18; color: #e6ebf5; font: 17px/1.6 "Malgun Gothic", sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; } p, small { color: #a9b4c8; } p { margin: 0 0 20px; } h2 { font-size: 17px; margin: 26px 0 10px; color: #a9b4c8; }
+  button { display: block; width: 100%; text-align: left; margin: 0 0 10px; padding: 14px 16px; border: 1px solid #2c3952; border-radius: 10px; background: #141b2a; color: inherit; font: inherit; cursor: pointer; }
+  button:hover { border-color: #6f86b5; } button.on { border-color: #bcd4ff; background: #1c2740; } button:focus-visible { outline: 2px solid #bcd4ff; outline-offset: 3px; } small { display: block; }
+</style></head><body>
+<h1>어느 것이 ‘오’로 들리나요?</h1>
+<p>모두 chimera의 노래·말하기 기능으로 낸 소리입니다. 번호를 알려 주세요.</p>
+<h2>먼저 들어 볼 기준</h2>
+<button id="live">기준<small>글자 화면에서 나오는 ㅗ (지금 chimera가 바로 냄)</small></button>
+<h2>노래하듯 길게</h2>
+<button data-f="1">1번<small>chimera가 원래 내는 ‘오’ 그대로</small></button>
+<button data-f="2">2번<small>한국어 ㅗ 입 모양, 낮은 음</small></button>
+<button data-f="3">3번<small>2번을 더 또렷하고 힘 있게</small></button>
+<button data-f="4">4번<small>2번보다 조금 높은 음</small></button>
+<h2>말하듯</h2>
+<button data-f="5">5번<small>한국어 ㅗ 입 모양</small></button>
+<button data-f="6">6번<small>chimera가 원래 내는 ‘오’</small></button>
+<script type="module">
+  import "../src/game/chimera.ts";
+  let audio = null, ctx = null, out = null;
+  const all = [...document.querySelectorAll("button")], mark = (b) => all.forEach((x) => x.classList.toggle("on", x === b));
+  for (const b of document.querySelectorAll("[data-f]")) b.onclick = () => { audio?.pause(); mark(b); audio = new Audio("land/pick2/" + b.dataset.f + ".m4a"); audio.onended = () => b.classList.remove("on"); audio.play(); };
+  const live = document.getElementById("live");
+  live.onclick = async () => {
+    audio?.pause(); mark(live);
+    ctx ??= new AudioContext(); ctx.resume(); out ??= Object.assign(ctx.createGain(), {}); out.connect(ctx.destination);
+    await window.Chimera.attach(ctx, [{ node: out, gain: 0.9 }]);
+    window.Chimera.say(3, 1.5, 0); setTimeout(() => live.classList.remove("on"), 2200);
+  };
+</script>
+</body></html>

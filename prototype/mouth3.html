@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>꼬마 모형</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #6d6a9c; color: #4b3d3a; font: 15px/1.5 "Malgun Gothic", sans-serif; }
+  canvas { position: fixed; inset: 0; touch-action: none; cursor: grab; }
+  #panel { position: fixed; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; padding: 10px 12px max(12px, env(safe-area-inset-bottom)); pointer-events: none; }
+  .g { display: flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 22px; background: #fff6e8e6; pointer-events: auto; } .g > span { font-size: 13px; color: #7b6a64; }
+  button { border: 0; background: #f3dcc9; color: inherit; font: inherit; border-radius: 16px; padding: 4px 11px; min-height: 36px; cursor: pointer; }
+  button[aria-pressed="true"] { background: #ef8f7c; color: #fff; } button:focus-visible, input:focus-visible { outline: 2px solid #b4533f; outline-offset: 2px; }
+  input[type=range] { width: 110px; accent-color: #ef8f7c; }
+</style></head><body>
+<div id="panel">
+  <div class="g" id="tongue"><span>혀</span><button>쉼</button><button>뒤</button><button>끝</button></div>
+  <div class="g" id="lips"><span>입술</span><button>닫음</button><button>조금</button><button>크게</button></div>
+  <div class="g" id="view"><span>시점</span><button>정면</button><button>옆</button><button>반대 옆</button></div>
+  <div class="g"><span>입</span><input id="carve" type="range" min="0" max="1" step="0.01" value="0" aria-label="입의 선에서 글자까지"><span>글자</span></div>
+  <div class="g" id="answers"><button>ㄱ</button><button>ㄴ</button><button>ㅁ</button><button>ㅅ</button><button>ㅇ</button></div>
+</div>
+<script type="module" src="mouth3.js"></script>
+</body></html>

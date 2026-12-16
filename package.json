@@ -1,0 +1,15 @@
+{
+  "name": "hangeul-escape",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5318 --strictPort",
+    "build": "vite build",
+    "wasm": "docker build -q -t chimera-wasm-build engine && docker run --rm -v ./engine:/work -v chimera-cargo:/usr/local/cargo/registry -v chimera-target:/target chimera-wasm-build && node -e \"require('fs').copyFileSync('engine/chimera.wasm','src/chimera/wasm/chimera.wasm')\""
+  },
+  "devDependencies": {
+    "three": "^0.187.0",
+    "vite": "^8.3.6"
+  }
+}

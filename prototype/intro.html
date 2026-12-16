@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Origin</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #080b12; overflow: hidden; }
+  canvas { position: fixed; inset: 0; display: block; width: 100vw; height: 100vh; touch-action: none; }
+  #c { cursor: grab; }
+  #c:active { cursor: grabbing; }
+  .tool { position: fixed; right: 16px; top: 16px; width: 44px; height: 44px; border: 1px solid #39445a; border-radius: 50%;
+    background: #080b1299; color: #c3cede; font-size: 20px; cursor: pointer; }
+  #mute { right: 72px; }
+  .tool:hover { color: #fff; border-color: #8f9db5; }
+  .tool svg { width: 20px; height: 20px; vertical-align: middle; }
+  button:focus-visible { outline: 2px solid #bcd4ff; outline-offset: 4px; }
+</style>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<canvas id="c" tabindex="0" aria-label="A sun, the earth, a human, and a mountain of four faces. Drag clockwise, or press the right arrow, to turn the sun."></canvas>
+<button id="mute" class="tool" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg></button>
+<button id="again" class="tool" aria-label="Replay">↻</button>
+<script src="score.js"></script>
+<script type="module" src="../src/game/chimera.ts"></script>
+<script>
+/* The game begins at the mountain (mountain.js): the sun is turned until its four faces wake. Then the
+   three things in that world turn into marks, and into the four made of them (birth.js), which can be
+   heard (world.js). No text on screen on purpose: nothing may reveal what the marks are.
+   The voice and the mouth are the chimera engine's (src/game/chimera.ts, art/voices.mjs). */
+const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
+const SKY = "#bcd4ff", EARTH = "#dfa65c", MAN = "#ff8f70", INK = "#080b12";
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+let W, H, U, cx;
+let t = 0, now = 0, mode = "mountain", fadeAll = 1; // then "birth", then "marks"
+function resize() {
+  const d = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  canvas.width = W * d; canvas.height = H * d;
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  U = Math.min(W, H); cx = W / 2;
+}
+addEventListener("resize", resize); resize();
+
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+const span = (a, b) => ease((t - a) / (b - a));
+const mix = (a, b, k) => a + (b - a) * k;
+function rng(seed) { return () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646; }
+const rand = rng(77);
+const STARS = Array.from({ length: 420 }, () => ({ r: Math.sqrt(rand()), a: rand() * 6.283, s: 0.5 + rand() * 1.5, b: 0.3 + rand() * 0.7 }));
+
+function glow(color, blur) { ctx.shadowColor = color; ctx.shadowBlur = blur; }
+function stroke(points, color, w, a = 1) {
+  ctx.globalAlpha = a * fadeAll; ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = ctx.lineJoin = "round";
+  glow(color, 22); ctx.beginPath();
+  points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+  ctx.stroke(); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+}
+function disc(x, y, r, color, a = 1) {
+  ctx.globalAlpha = a * fadeAll; glow(color, 26); ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(x, y, Math.max(0, r), 0, 7); ctx.fill(); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+}
+const dotR = () => Math.max(7, U * 0.016), lineW = () => Math.max(6, U * 0.014);
+
+// ------------------------------------------------------------------ sound cues, by scene time
+let score = null, muted = false;
+function wake() { // browsers allow sound only after a gesture
+  try {
+    if (!score) { score = new Score(new (window.AudioContext || window.webkitAudioContext)()); score.loadVoices("land/").catch(console.error); }
+    score.ctx.resume(); score.setMuted(muted);
+    // the engine's voice, dry and in the same stone space as the music
+    window.Chimera?.attach(score.ctx, [{ node: score.out, gain: 0.9 }, { node: score.room, gain: 0.18 }]).catch(console.error);
+  } catch { score = null; }
+}
+document.addEventListener("visibilitychange", () => { if (score) document.hidden ? score.ctx.suspend() : score.ctx.resume(); });
+
+let frameDt = 0;
+function step(dt) {
+  now += dt; frameDt = Math.min(dt, 0.05);
+  if (mode === "mountain") {
+    stepMountain(dt);
+    if (S.leave >= 1) { mode = "birth"; resetBirth(); score?.hold(-1, 0); }
+  } else if (mode === "birth") stepBirth(dt);
+  else { t += dt; stepWorld(dt, t); }
+}
+function veil(a) { ctx.globalAlpha = a; ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+function draw() {
+  if (mode === "mountain") {
+    ctx.clearRect(0, 0, W, H);
+    drawMountain();
+    if (S.age < 1.6) veil(1 - ease(S.age / 1.6));
+  } else if (mode === "birth") { t = 0; drawBirth(); } else {
+    ctx.globalAlpha = 1; ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H);
+    drawWorld(t);
+  }
+}
+
+// ------------------------------------------------------------------ input
+canvas.addEventListener("pointerdown", (e) => {
+  wake();
+  if (mode === "mountain") mountainDown(e);
+  else if (mode === "marks") worldDown(e);
+  else skipBirth();
+});
+canvas.addEventListener("pointermove", (e) => mode === "mountain" && mountainMove(e));
+canvas.addEventListener("pointerup", () => mountainUp());
+canvas.addEventListener("pointercancel", () => mountainUp());
+canvas.addEventListener("keydown", (e) => {
+  if (mode === "mountain" ? mountainKey(e) : mode === "marks" && worldKey(e)) e.preventDefault();
+});
+document.getElementById("again").onclick = () => {
+  wake(); score?.hush(); window.Chimera?.rest(); score?.hold(-1, 0); mode = "mountain"; t = 0; reset(); resetMountain(); resetBirth(); canvas.focus();
+};
+const muteBtn = document.getElementById("mute");
+muteBtn.onclick = () => {
+  muted = !muted; score?.setMuted(muted);
+  muteBtn.setAttribute("aria-pressed", String(!muted)); document.getElementById("waves").style.display = muted ? "none" : "";
+};
+canvas.focus();
+
+let last = performance.now();
+function frame(ms) { step(Math.min(0.25, (ms - last) / 1000)); last = ms; draw(); requestAnimationFrame(frame); }
+</script>
+<script src="world.js"></script>
+<script src="birth.js"></script>
+<script src="mountain.js"></script>
+<script>requestAnimationFrame(frame);</script>
+</body>
+</html>

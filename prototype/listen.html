@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ㅗ 고르기</title>
+<style>body{margin:0;background:#0b0f18;color:#e6ebf5;font:17px/1.6 "Malgun Gothic",sans-serif;padding:24px 16px;max-width:640px;margin:auto}
+h1{font-size:22px;margin:0 0 4px}p{color:#a9b4c8;margin:0 0 20px}button{display:block;width:100%;text-align:left;margin:0 0 10px;padding:14px 16px;border:1px solid #2c3952;border-radius:10px;background:#141b2a;color:inherit;font:inherit;cursor:pointer}
+button:hover{border-color:#6f86b5}button.on{border-color:#bcd4ff;background:#1c2740}small{color:#a9b4c8;display:block}h2{font-size:17px;margin:26px 0 10px;color:#a9b4c8}</style>
+<h1>어느 것이 ‘오’로 들리나요?</h1><p>하나씩 눌러 들어 보고 번호를 알려 주세요. 지금 게임에는 1번이 들어 있습니다.</p>
+<button data-f="1">1번<small>낮은 음, 글자 화면의 ㅗ에 맞춰 보정</small></button><button data-f="2">2번<small>글자 화면의 ㅗ를 높이 그대로 길게</small></button><button data-f="3">3번<small>입을 더 벌린 ㅗ</small></button><button data-f="4">4번<small>입을 더 오므린 ㅗ</small></button>
+<h2>비교용</h2><button data-f="u">ㅜ</button><button data-f="eo">ㅓ</button>
+<script>let a=null;for(const b of document.querySelectorAll("button"))b.onclick=()=>{a?.pause();for(const x of document.querySelectorAll("button"))x.classList.toggle("on",x===b);a=new Audio("land/pick/"+b.dataset.f+".m4a");a.onended=()=>b.classList.remove("on");a.play()}</script>
+</html>

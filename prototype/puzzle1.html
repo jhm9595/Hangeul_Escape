@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>첫 퍼즐</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #3f4480; color: #3b2f3a; font: 14px/1.4 "Malgun Gothic", sans-serif; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  #panel { position: fixed; left: 0; right: 0; top: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; padding: max(8px, env(safe-area-inset-top)) 10px 8px; pointer-events: none; }
+  .g { display: flex; align-items: center; gap: 5px; padding: 4px 8px; background: #f8e8c0; border: 3px solid #3b2f3a; box-shadow: 3px 3px 0 #3b2f3a66; pointer-events: auto; } .g > span { font-size: 12px; }
+  button { border: 2px solid #3b2f3a; background: #f6c64a; color: inherit; font: inherit; padding: 2px 9px; min-height: 32px; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #d5483f; outline-offset: 2px; }
+  input[type=range] { width: 100px; accent-color: #d5483f; }
+</style></head><body>
+<div id="panel">
+  <div class="g"><span>입</span><input id="carve" type="range" min="0" max="1" step="0.01" value="0" aria-label="입의 선에서 글자까지"><span>글자</span></div>
+  <div class="g" id="answers"><span>확인용</span><button>ㄱ</button><button>ㄴ</button><button>ㅁ</button><button>ㅅ</button><button>ㅇ</button></div>
+</div>
+<script type="module" src="puzzle1.js"></script>
+</body></html>
